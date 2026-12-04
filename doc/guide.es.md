@@ -16,7 +16,8 @@ como plugins.
   historial, lo oculta y lo muestra.
 - **Las capas** están debajo y, en una imagen indexada, sus paletas debajo de ellas. F7, o Ver > Panel de capas, oculta
   y muestra todo el lado derecho. Los dos se quedan como se dejaron para la próxima vez.
-- **La barra de estado** dice dónde está el puntero en la imagen, su tamaño y su tipo, y el zoom.
+- **La barra de estado** dice dónde está el puntero en la imagen, dónde empieza la selección y cuánto mide, el tamaño
+  y el tipo de la imagen, y el zoom.
 
 El botón izquierdo pinta con el color primario y el derecho con el secundario. Ver > Interfaz más grande e Interfaz más
 pequeña, Ctrl+Alt++ y Ctrl+Alt+-, cambian el tamaño de todo menos de la imagen, y Ctrl+Alt+0 lo deja como al empezar;
@@ -55,7 +56,7 @@ rellena con el color primario.
 arrastrarlo, escalarlo con sus asas y girarlo; los dos iconos tras su esquina inferior derecha lo mueven y lo giran, y
 arrastrar con el botón derecho en cualquier sitio también lo gira, alrededor del punto marcado con un círculo y una
 cruz, su centro si no se arrastra a otro sitio; Mayús mantiene sus proporciones al escalar y lo gira de 15 en 15 grados. **Mover
-selección** (M otra vez) mueve solo el contorno. Edición > Espejar selección y Girar selección espejan y giran lo
+selección** (M otra vez) mueve solo el contorno, y sus tiradores cambian su tamaño; Mayús conserva las proporciones. Edición > Espejar selección y Girar selección espejan y giran lo
 seleccionado en su sitio.
 
 ## Pintar
@@ -175,7 +176,7 @@ carpeta de configuración del usuario cuando no. La carpeta `plugins` de su lado
 Ayuda > Buscar actualizaciones, o el botón de Ayuda > Acerca de, pregunta a GitHub por la última versión, con curl,
 wget o PowerShell, lo que haya en el sistema. Si es más nueva:
 
-- Instalado con `install.sh` en `~/.local/bin`, o con `install.ps1` en `%LOCALAPPDATA%\Programs\oui_paint`, Instalar
+- Instalado con `install.sh` en `~/.local/bin`, o con su instalador en `%LOCALAPPDATA%\Programs\oui_paint`, Instalar
   la descarga, la comprueba con el `SHA256SUMS` de la versión y la pone en lugar de esta; es la que se abre la próxima
   vez.
 - Instalado con APT, en `/usr/bin`, se actualiza con el resto del sistema: `sudo apt update && sudo apt upgrade`.

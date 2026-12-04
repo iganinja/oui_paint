@@ -158,6 +158,8 @@ target_compile_definitions(oui_paint_core PRIVATE OUI_PAINT_VERSION="${OUI_PAINT
 
 add_executable(oui_paint src/main.cpp)
 target_link_libraries(oui_paint PRIVATE oui_paint_core olagarro::OUIWindow)
+# Its window's picture.
+olagarro_embed_files(oui_paint FUNCTION embedded_app_icon FILES icons/app/oui_paint.svg)
 # bin/, unless the build says where its programs go.
 if(NOT CMAKE_RUNTIME_OUTPUT_DIRECTORY)
     set_target_properties(oui_paint PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/bin)
@@ -166,6 +168,9 @@ if(WIN32)
     # A window and nothing else: no console beside it, and every runtime inside, so it needs nothing installed.
     set_target_properties(oui_paint PROPERTIES WIN32_EXECUTABLE TRUE)
     target_link_options(oui_paint PRIVATE -static)
+    # The icon Windows shows for it.
+    enable_language(RC)
+    target_sources(oui_paint PRIVATE icons/app/oui_paint.rc)
 endif()
 
 if(OUI_PAINT_BUILD_TESTS)

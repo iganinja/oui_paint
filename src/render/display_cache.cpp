@@ -371,13 +371,21 @@ std::vector<int> selection_edge(const Viewport& viewport, const Selection& selec
     return edge;
 }
 
-void draw_marching_ants(const std::vector<int>& edge, std::uint32_t* pixels, int width, int phase)
+void draw_marching_ants(const std::vector<int>& edge, std::uint32_t* pixels, int width, int height, int phase)
 {
     for(const auto index : edge)
     {
         const auto x{index % width};
         const auto y{index / width};
-        pixels[index] = ((x + y + phase) / 4) % 2 == 0 ? 0x000000u : 0xffffffu;
+        // With the pixels right of it and below, across the line between what is selected and what is not.
+        for(auto py{y}; py <= std::min(y + 1, height - 1); ++ py)
+        {
+            for(auto px{x}; px <= std::min(x + 1, width - 1); ++ px)
+            {
+                pixels[static_cast<std::ptrdiff_t>(py) * width + px] =
+                    ((px + py + phase) / 5) % 2 == 0 ? 0x000000u : 0xffffffu;
+            }
+        }
     }
 }
 

@@ -146,7 +146,7 @@ void CanvasView::paint(oui::Painter& painter, const oui::Theme&) const
         m_edge = {mask, viewport.origin(), viewport.zoom(), width, height,
                   selection_edge(viewport, document.selection(), width, height)};
     }
-    draw_marching_ants(m_edge.pixels, m_buffer.data(), width, m_ants_phase);
+    draw_marching_ants(m_edge.pixels, m_buffer.data(), width, height, m_ants_phase);
     if(m_overlay)
     {
         m_overlay(m_buffer.data(), width, height);

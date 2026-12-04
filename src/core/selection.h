@@ -59,6 +59,9 @@ class Selection
     void add_polygon(const std::vector<Position>& points, SelectionMode mode);
     // Combines a coverage for every pixel of the image, row by row, 0 to 255, as a magic wand's region.
     void add_coverage(const std::vector<std::uint8_t>& coverage, SelectionMode mode);
+    // `from`, selected as `was` has it, stretched to fill the box between two corners: mirrored where the second comes
+    // before the first. What was selected goes.
+    void stretch(const Selection& was, const PixelArea& from, Position corner, Position opposite);
     // The selection moved by whole pixels.
     void offset(int dx, int dy);
 

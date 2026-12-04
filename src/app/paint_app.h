@@ -325,6 +325,8 @@ class PaintApp
             // top round.
             scale,
             outline,
+            // Pulling one of the eight handles of the selection's outline, as scale does a piece's.
+            outline_scale,
             // Dragging the point it turns round.
             pivot,
         };
@@ -333,11 +335,21 @@ class PaintApp
         PieceTransform start;
         int handle{0};
         std::optional<Layer> selection;
+        // The box the selection was in, when its outline is pulled.
+        PixelArea box;
         // The point it turns round as the drag began, and the pivot set by hand then, if one was.
         Position pivot;
         std::optional<Position> set_pivot;
     };
     std::optional<Moving> m_moving;
+    // The smallest box holding what is selected in the image shown; empty when nothing is.
+    [[nodiscard]] PixelArea selection_box();
+    // The mask it was last worked out for.
+    std::optional<std::pair<Layer, PixelArea>> m_selection_box;
+    // The handles of the selection's box in the view, as Move Selection shows them, none when nothing is selected; and
+    // the one within reach of a place in it.
+    [[nodiscard]] std::vector<Position> selection_handles();
+    [[nodiscard]] std::optional<int> selection_handle_at(Position in_view);
     // A gradient, line or shape being dragged: where it began, the layer before it, and which button.
     struct Dragging
     {

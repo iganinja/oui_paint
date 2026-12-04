@@ -3,6 +3,7 @@
 
 #include <oui/application.h>
 #include <oui/graphics/pixel_backend.h>
+#include <oui/line_edit.h>
 #include <oui/settings.h>
 
 #include <gtest/gtest.h>
@@ -277,4 +278,47 @@ TEST_F(PaintAppTest, TheAntsStandStillWhileTheWindowIsNotTheOneInUse)
     EXPECT_TRUE(m_paint->ants_moving());
     ASSERT_TRUE(m_application->commands().execute("edit.deselect"));
     EXPECT_FALSE(m_paint->ants_moving());
+}
+
+TEST_F(PaintAppTest, MoveSelectionPullsTheSelectionByItsHandles)
+{
+    auto& image{add_image(100, 100)};
+    auto& selection{image.document().selection()};
+    selection.add_rectangle({10, 10, 40, 40}, SelectionMode::replace);
+    ASSERT_TRUE(m_application->commands().execute("tool.key_m"));
+    ASSERT_TRUE(m_application->commands().execute("tool.key_m"));
+    // Its bottom right corner, then its left side.
+    drag({50, 50}, {70, 60});
+    auto box{selection.bounds()};
+    EXPECT_EQ(box.x, 10);
+    EXPECT_EQ(box.y, 10);
+    EXPECT_EQ(box.width, 60);
+    EXPECT_EQ(box.height, 50);
+    EXPECT_EQ(selection.at(69, 59), 255) << "a rectangle still, to its corner";
+    drag({10, 35}, {20, 35});
+    box = selection.bounds();
+    EXPECT_EQ(box.x, 20);
+    EXPECT_EQ(box.width, 50);
+    // Inside, it moves as it did.
+    drag({40, 30}, {45, 30});
+    EXPECT_EQ(selection.bounds().x, 25);
+    EXPECT_EQ(selection.bounds().width, 50);
+    EXPECT_FALSE(image.modified()) << "the pixels are left alone";
+    ASSERT_TRUE(m_application->commands().execute("edit.undo"));
+    ASSERT_TRUE(m_application->commands().execute("edit.undo"));
+    EXPECT_EQ(selection.bounds().x, 10);
+}
+
+TEST_F(PaintAppTest, CtrlASelectsTheImageWithTheFocusInAToolsOption)
+{
+    auto& image{add_image(40, 30)};
+    auto* const canvas{m_application->focused()};
+    for(int step{}; step < 60 && dynamic_cast<oui::LineEdit*>(m_application->focused()) == nullptr; ++ step)
+    {
+        m_application->dispatch_event(oui::KeyEvent{oui::Key::tab});
+    }
+    ASSERT_NE(dynamic_cast<oui::LineEdit*>(m_application->focused()), nullptr);
+    m_application->dispatch_event(oui::TextEvent{U'a', true});
+    EXPECT_TRUE(image.document().selection().active());
+    EXPECT_EQ(m_application->focused(), canvas);
 }

@@ -11,6 +11,16 @@
 #include <map>
 #include <system_error>
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
+
 namespace oui_paint
 {
 
@@ -149,6 +159,73 @@ std::vector<FontFamily> parse_font_list(std::string_view listed)
     return result;
 }
 
+std::string registry_font_line(std::string_view name, std::string_view path)
+{
+    // Without how it is drawn, in brackets, and one name of a file that holds several.
+    name = name.substr(0, name.find(" ("));
+    name = name.substr(0, name.find(" & "));
+    std::string_view style{"Regular"};
+    for(const std::string_view ending : {"Bold Italic", "Bold Oblique", "Bold", "Italic", "Oblique", "Regular"})
+    {
+        if(name.size() > ending.size() + 1 && name.substr(name.size() - ending.size()) == ending &&
+           name[name.size() - ending.size() - 1] == ' ')
+        {
+            style = ending;
+            name.remove_suffix(ending.size() + 1);
+            break;
+        }
+    }
+    return std::string{path} + ": " + std::string{name} + ":style=" + std::string{style} + "\n";
+}
+
+#ifdef _WIN32
+
+std::vector<FontFamily> installed_fonts()
+{
+    std::array<wchar_t, MAX_PATH> windows{};
+    GetWindowsDirectoryW(windows.data(), static_cast<UINT>(windows.size()));
+    const auto folder{std::filesystem::path{windows.data()} / "Fonts"};
+    std::string listed;
+    // The system's, then those installed for the person alone, whose files are given whole.
+    for(auto* const root : {HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER})
+    {
+        HKEY key{};
+        if(RegOpenKeyExW(root, L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Fonts", 0, KEY_READ, &key) !=
+           ERROR_SUCCESS)
+        {
+            continue;
+        }
+        for(DWORD index{};; ++ index)
+        {
+            std::array<wchar_t, 512> name{};
+            std::array<wchar_t, 1024> file{};
+            auto name_size{static_cast<DWORD>(name.size())};
+            // A character short, so it ends whatever the registry holds.
+            auto file_size{static_cast<DWORD>((file.size() - 1) * sizeof(wchar_t))};
+            DWORD type{};
+            const auto result{RegEnumValueW(key, index, name.data(), &name_size, nullptr, &type,
+                                            reinterpret_cast<BYTE*>(file.data()), &file_size)};
+            if(result == ERROR_MORE_DATA)
+            {
+                continue;
+            }
+            if(result != ERROR_SUCCESS)
+            {
+                break;
+            }
+            if(type == REG_SZ)
+            {
+                listed += registry_font_line(olagarro::oui::utf8_of(std::filesystem::path{name.data()}),
+                                             olagarro::oui::utf8_of(folder / file.data()));
+            }
+        }
+        RegCloseKey(key);
+    }
+    return parse_font_list(listed);
+}
+
+#else
+
 std::vector<FontFamily> installed_fonts()
 {
     if(auto* const pipe{popen("fc-list : family style file 2>/dev/null", "r")})
@@ -164,7 +241,7 @@ std::vector<FontFamily> installed_fonts()
             return parse_font_list(listed);
         }
     }
-    std::vector<std::filesystem::path> folders{"/usr/share/fonts", "/usr/local/share/fonts", "C:/Windows/Fonts"};
+    std::vector<std::filesystem::path> folders{"/usr/share/fonts", "/usr/local/share/fonts"};
     if(const auto* const home{std::getenv("HOME")})
     {
         folders.push_back(std::filesystem::path{home} / ".local/share/fonts");
@@ -185,5 +262,7 @@ std::vector<FontFamily> installed_fonts()
     }
     return parse_font_list(listed);
 }
+
+#endif
 
 } // namespace oui_paint

@@ -11,10 +11,15 @@
 #include <exception>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <memory>
 #include <utility>
+#include <vector>
 
 using namespace olagarro;
+
+// Defined by olagarro_embed_files().
+std::vector<std::string_view> embedded_app_icon();
 
 int main(int argument_count, char* const* const arguments)
 {
@@ -39,7 +44,7 @@ int main(int argument_count, char* const* const arguments)
     {
         oui::WindowOptions window_options;
         window_options.title = "OUI Paint";
-        window_options.icon = oui::text_icon("P", {255, 255, 255}, {0, 120, 215});
+        window_options.icon = oui::svg_icon(embedded_app_icon().front());
         // Where it was left, as big as it was.
         window_options.geometry = oui_paint::window_place_from(settings);
         backend = oui::window_backend(window_options);

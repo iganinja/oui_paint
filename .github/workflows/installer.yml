@@ -1,36 +1,69 @@
-# Tries install.cmd, the installer opened with a double click, on GitHub's Windows: made from install.ps1 as a release
-# makes it, marked as downloaded from the internet as a browser marks it, and run by cmd.exe, it installs OUI Paint
-# from the latest release where Check for Updates finds them, and says so when it cannot.
+# Tries the Windows installer on GitHub's Windows: it installs OUI Paint where Check for Updates finds
+# them, OUI Paint starts and shows its window, and uninstalling takes everything away.
 name: Installer
 
 on:
   push:
     branches: [master]
-    paths: [install.ps1, tools/make_install_cmd.sh, .github/workflows/installer.yml]
+    paths: [windows/**, tools/build_setup.sh, .github/workflows/installer.yml]
   workflow_dispatch:
 
 jobs:
-  windows:
-    name: install.cmd on Windows
-    runs-on: windows-latest
+  make:
+    name: Make the installer
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - name: Make install.cmd
-        shell: bash
-        run: tools/make_install_cmd.sh install.ps1 "$RUNNER_TEMP/install.cmd"
-      - name: Mark it as downloaded
+        with:
+          submodules: true
+      - run: |
+          tools/build_portable.sh --windows
+          cp LICENSE dist/windows-x86_64/THIRD_PARTY_NOTICES.txt
+          tools/build_setup.sh dist/windows-x86_64 oui_paint-setup.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          name: oui_paint-setup
+          path: oui_paint-setup.exe
+          if-no-files-found: error
+
+  windows:
+    name: Use it on Windows
+    needs: make
+    runs-on: windows-latest
+    env:
+      folder: Programs\oui_paint
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: oui_paint-setup
+      - name: Install
         shell: pwsh
-        run: Set-Content -Path "$env:RUNNER_TEMP\install.cmd" -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
-      - name: Install with it
-        shell: cmd
         run: |
-          call "%RUNNER_TEMP%\install.cmd" -Install || exit /b 1
-          if not exist "%LOCALAPPDATA%\Programs\oui_paint\oui_paint.exe" (echo oui_paint.exe was not installed & exit /b 1)
-      - name: A failure ends with an error
-        shell: cmd
-        env:
-          OUI_DOWNLOAD_URL: https://github.com/iganinja/oui_paint/releases/download/no-such-release
-          OUI_INSTALL_DIR: ${{ runner.temp }}\nowhere
+          $folder = "$env:LOCALAPPDATA\$env:folder"
+          $menu = [Environment]::GetFolderPath("Programs")
+          Start-Process -Wait .\oui_paint-setup.exe /S
+          if (-not (Test-Path "$folder\oui_paint.exe")) { throw "oui_paint.exe was not installed" }
+          if (-not (Test-Path "$menu\OUI Paint.lnk")) { throw "OUI Paint is not in the Start menu" }
+      - name: Start it
+        shell: pwsh
         run: |
-          call "%RUNNER_TEMP%\install.cmd" -Install && (echo it said nothing failed & exit /b 1)
-          exit /b 0
+          $watch = [Diagnostics.Stopwatch]::StartNew()
+          Start-Process "$env:LOCALAPPDATA\$env:folder\oui_paint.exe"
+          while (-not (Get-Process oui_paint -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)) {
+              if ($watch.Elapsed.TotalSeconds -gt 60) { throw "no window after a minute" }
+              Start-Sleep -Milliseconds 50
+          }
+          Write-Host "Its window shows after $($watch.ElapsedMilliseconds) ms"
+          Stop-Process -Name oui_paint
+          Start-Sleep 2
+      - name: Uninstall
+        shell: pwsh
+        run: |
+          $folder = "$env:LOCALAPPDATA\$env:folder"
+          # It goes on as a copy of itself, to delete itself too.
+          Start-Process -Wait "$folder\uninstall.exe" /S
+          $left = 60
+          while ((Test-Path "$folder\uninstall.exe") -and $left-- -gt 0) { Start-Sleep 1 }
+          Start-Sleep 5
+          if (Get-ChildItem $folder -Filter *.exe -ErrorAction SilentlyContinue) { throw "programs are left" }
+          if (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OUI Paint") { throw "still in the list of apps" }

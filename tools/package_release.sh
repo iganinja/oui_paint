@@ -4,6 +4,7 @@
 #   oui_paint-<system>-<processor>.tar.gz, or .zip for Windows: the program, with LICENSE and THIRD_PARTY_NOTICES.txt,
 #       the licences of what it carries;
 #   oui_paint-<system>-<processor>, with .exe for Windows: the program alone, as oui_paint-linux-x86_64;
+#   oui_paint-setup.exe: the Windows program's installer, which tools/build_setup.sh makes;
 #   oui-paint-linux-<processor>.deb: the Linux program as a Debian package, installed in /usr/bin with sudo dpkg -i,
 #       and upgraded by installing a newer one the same way, with its place in the desktop's menu and its icon, from
 #       tools/linux_desktop;
@@ -71,6 +72,7 @@ for built in "$root"/dist/linux-* "$root"/dist/macos-* "$root"/dist/windows-*; d
     if [[ "$system" == windows ]]; then
         (cd "$work" && zip -q -r -X "$release/oui_paint-$name.zip" "oui_paint-$name")
         cp "$built/oui_paint.exe" "$release/oui_paint-$name.exe"
+        "$root/tools/build_setup.sh" "$package" "$release/oui_paint-setup.exe"
     else
         tar -C "$work" --owner=0 --group=0 --numeric-owner -czf "$release/oui_paint-$name.tar.gz" "oui_paint-$name"
         cp "$built/oui_paint" "$release/oui_paint-$name"
@@ -129,7 +131,5 @@ for built in "$root"/dist/linux-*; do
 done
 
 notices all > "$release/THIRD_PARTY_NOTICES.txt"
-# The Windows installer that is opened with a double click.
-"$root/tools/make_install_cmd.sh" "$root/install.ps1" "$release/install.cmd"
 (cd "$release" && sha256sum -- * > SHA256SUMS)
 ls -l "$release"

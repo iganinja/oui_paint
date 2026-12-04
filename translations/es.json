@@ -350,6 +350,7 @@
       "Recolor": "Recolorear",
       "Rectangle Select": "Selección rectangular",
       "Resize Image": "Cambiar el tamaño de la imagen",
+      "Resize Selection": "Cambiar tamaño de la selección",
       "Rotate / Zoom": "Girar / ampliar",
       "Rotate 180°": "Girar 180°",
       "Rotate 90° Clockwise": "Girar 90° a la derecha",
@@ -546,7 +547,8 @@
       "Grayscale, 8 bits per channel": "Escala de grises, 8 bits por canal",
       "Indexed, {0} x {1} colors": "Indexada, {0} x {1} colores",
       "RGBA, 16 bits per channel": "RGBA, 16 bits por canal",
-      "RGBA, 8 bits per channel": "RGBA, 8 bits por canal"
+      "RGBA, 8 bits per channel": "RGBA, 8 bits por canal",
+      "Selection: {0}, {1}   {2} x {3}": "Selección: {0}, {1}   {2} x {3}"
     },
     "Tools": {
       "&Antialiasing": "&Suavizado",

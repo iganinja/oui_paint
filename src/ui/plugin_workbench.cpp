@@ -111,6 +111,8 @@ PluginWorkbench::PluginWorkbench(oui::Application& application, std::string sour
     auto& split{add(oui::split_view())};
     split.set_ratio(0.45);
     m_code = &split.add(std::make_unique<oui::TextEdit>());
+    m_code->set_find_enabled(true);
+    m_code->set_occurrences_shown(true);
     m_code->set_syntax_highlighter(javascript_highlighter());
     m_code->set_line_numbers_visible(true);
     m_code->set_auto_indent(true);

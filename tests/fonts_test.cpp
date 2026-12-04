@@ -35,3 +35,16 @@ TEST(Fonts, AFamilyKeepsItsBoldItalicAndBoldItalicFacesWhereItHasThem)
     EXPECT_TRUE(families[1].italic.empty());
     EXPECT_TRUE(families[1].bold_italic.empty());
 }
+
+TEST(Fonts, TheRegistrysNamesAreFamiliesAndStyles)
+{
+    const auto families{parse_font_list(registry_font_line("Arial (TrueType)", "C:/Windows/Fonts/arial.ttf") +
+                                        registry_font_line("Arial Bold Italic (TrueType)", "C:/Windows/Fonts/arialbi.ttf") +
+                                        registry_font_line("MS Gothic & MS UI Gothic (TrueType)", "C:/Windows/Fonts/msgothic.ttc") +
+                                        registry_font_line("Courier 10,12,15 (VGA res)", "C:/Windows/Fonts/COURE.FON"))};
+    ASSERT_EQ(families.size(), 2u) << "only outlines";
+    EXPECT_EQ(families[0].name, "Arial");
+    EXPECT_EQ(families[0].path.filename(), "arial.ttf");
+    EXPECT_EQ(families[0].bold_italic.filename(), "arialbi.ttf");
+    EXPECT_EQ(families[1].name, "MS Gothic");
+}

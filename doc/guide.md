@@ -13,7 +13,8 @@ tools and keys, 8 and 16 bits per channel, indexed images with palettes, and eff
   back or forward to it, and the arrows under them undo and redo. F6, or View > History Panel, hides and shows it.
 - **Layers** are under it, and, in an indexed image, its palettes under them. F7, or View > Layers Panel, hides and
   shows the whole right side. Both stay as they were left the next time.
-- **The status bar** says where the pointer is in the image, its size and kind, and the zoom.
+- **The status bar** says where the pointer is in the image, where the selection starts and how big it is, the image's size and
+  kind, and the zoom.
 
 The left button paints with the primary color and the right button with the secondary one. View > Bigger Interface
 and Smaller Interface, Ctrl+Alt++ and Ctrl+Alt+-, change the size of everything but the image, and Ctrl+Alt+0 takes
@@ -51,7 +52,7 @@ fills it with the primary color.
 **Move Selected Pixels** (M) shows the selection's handles at once and lifts what is selected so it can be
 dragged, scaled by its handles and turned; the two signs beyond its bottom right corner move and turn it, and dragging
 with the right button anywhere turns it too, round the point marked with a ring and a cross, its middle unless dragged
-elsewhere; Shift keeps its proportions while scaling and turns it in steps of 15 degrees. **Move Selection** (M again) moves only the outline.
+elsewhere; Shift keeps its proportions while scaling and turns it in steps of 15 degrees. **Move Selection** (M again) moves only the outline, and its handles size it; Shift keeps its proportions.
 Edit > Flip Selection and Rotate Selection flip and turn what is selected in place.
 
 ## Painting
@@ -165,7 +166,7 @@ configuration folder when not. The `plugins` folder beside it holds the plugins 
 Help > Check for Updates, or the button in Help > About, asks GitHub for the latest version, with curl, wget or
 PowerShell, whichever the system has. When it is newer:
 
-- Installed by `install.sh` in `~/.local/bin`, or by `install.ps1` in `%LOCALAPPDATA%\Programs\oui_paint`, Install
+- Installed by `install.sh` in `~/.local/bin`, or by its installer in `%LOCALAPPDATA%\Programs\oui_paint`, Install
   downloads it, checks it against the release's `SHA256SUMS` and puts it in place of this one; it is the one that
   starts the next time.
 - Installed by APT, in `/usr/bin`, it is updated with the rest of the system: `sudo apt update && sudo apt upgrade`.

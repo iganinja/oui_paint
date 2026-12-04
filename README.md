@@ -17,9 +17,9 @@ OUI Paint, ready to run. One line in a terminal, for your system:
 curl -fsSL https://raw.githubusercontent.com/iganinja/oui_paint/master/install.sh | sh
 ```
 
-**Windows**: download [install.cmd](https://github.com/iganinja/oui_paint/releases/latest/download/install.cmd) and
-open it with a double click. If Windows says it protected the computer, *More info* and *Run anyway* let it run. It
-asks what to install, and puts it in `%LOCALAPPDATA%\Programs\oui_paint`, where Help > Check for Updates updates it.
+**Windows**: download [oui_paint-setup.exe](https://github.com/iganinja/oui_paint/releases/latest/download/oui_paint-setup.exe)
+and open it. If Windows says it protected the computer, *More info* and *Run anyway* let it run: it is not signed. It
+needs no administrator, and Windows' list of apps uninstalls it.
 
 **Debian, Ubuntu and the like**, kept up to date by `apt upgrade` and in the desktop's menu
 

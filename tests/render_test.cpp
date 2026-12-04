@@ -152,8 +152,9 @@ TEST(Render, TheSelectionsEdgeIsWhereSelectedMeetsNotSelected)
     EXPECT_FALSE(on_edge(6, 6)) << "inside";
     EXPECT_FALSE(on_edge(15, 15)) << "far outside";
     std::vector<std::uint32_t> pixels(20 * 20, 0x123456u);
-    draw_marching_ants(edge, pixels.data(), 20, 0);
+    draw_marching_ants(edge, pixels.data(), 20, 20, 0);
     EXPECT_NE(pixels[6 * 20 + 4], 0x123456u);
+    EXPECT_NE(pixels[6 * 20 + 5], 0x123456u) << "two pixels thick";
     EXPECT_EQ(pixels[6 * 20 + 6], 0x123456u);
     EXPECT_TRUE(selection_edge(viewport, Selection{20, 20}, 20, 20).empty()) << "nothing selected, no edge";
 }

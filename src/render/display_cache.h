@@ -59,7 +59,7 @@ void render_view(const Viewport& viewport, DisplayCache& cache, int image_width,
 // Where the selection's edge is in a view `width` by `height` as `viewport` places the image: the view's pixels, as
 // indices row after row, inside the selection with a neighbour to the right or below that is not.
 [[nodiscard]] std::vector<int> selection_edge(const Viewport& viewport, const Selection& selection, int width, int height);
-// The edge drawn as marching ants: dashes of black and white that move as `phase` grows.
-void draw_marching_ants(const std::vector<int>& edge, std::uint32_t* pixels, int width, int phase);
+// The edge drawn as marching ants, two pixels thick: dashes of black and white that move as `phase` grows.
+void draw_marching_ants(const std::vector<int>& edge, std::uint32_t* pixels, int width, int height, int phase);
 
 } // namespace oui_paint

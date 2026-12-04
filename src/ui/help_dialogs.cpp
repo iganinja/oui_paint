@@ -91,8 +91,8 @@ void show_help(oui::Application& application, const std::vector<HelpPage>& pages
 void show_about(oui::Application& application, const std::function<void()>& check_updates)
 {
     auto window{oui::window(oui::translate("Dialogs", "About OUI Paint"))};
-    window->set_preferred_size({84, 0});
-    window->set_height_share(0.7);
+    // As big as its text, up to what the screen has.
+    window->set_maximum_size({84, 1 << 15});
     window->set_resizable(true);
     // The text takes what the buttons under it leave.
     auto& content{oui::grid(*window)};

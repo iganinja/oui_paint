@@ -175,6 +175,38 @@ void Selection::add_rectangle(const PixelArea& area, SelectionMode mode)
     combine(area, mode, [](int, int) { return 1.0; });
 }
 
+void Selection::stretch(const Selection& was, const PixelArea& from, Position corner, Position opposite)
+{
+    const auto left{static_cast<int>(std::lround(std::min(corner.x, opposite.x)))};
+    const auto top{static_cast<int>(std::lround(std::min(corner.y, opposite.y)))};
+    const PixelArea to{left, top, std::max(1, static_cast<int>(std::lround(std::max(corner.x, opposite.x))) - left),
+                       std::max(1, static_cast<int>(std::lround(std::max(corner.y, opposite.y))) - top)};
+    const auto mirrored_x{opposite.x < corner.x};
+    const auto mirrored_y{opposite.y < corner.y};
+    // Where in `from` a pixel's middle comes from, and what is selected there mixed from the four pixels round it, none
+    // of them past its edges: a rectangle stays one.
+    const auto source{[](int at, int to_start, int to_size, int from_size, bool mirrored)
+                      {
+                          const auto along{(at + 0.5 - to_start) / to_size};
+                          return std::clamp((mirrored ? 1.0 - along : along) * from_size - 0.5, 0.0, from_size - 1.0);
+                      }};
+    combine(to, SelectionMode::replace,
+            [&](int x, int y)
+            {
+                const auto u{source(x, to.x, to.width, from.width, mirrored_x)};
+                const auto v{source(y, to.y, to.height, from.height, mirrored_y)};
+                const auto column{static_cast<int>(u)};
+                const auto row{static_cast<int>(v)};
+                const auto next_column{std::min(column + 1, from.width - 1)};
+                const auto next_row{std::min(row + 1, from.height - 1)};
+                const auto at{[&](int px, int py) { return static_cast<double>(was.at(from.x + px, from.y + py)); }};
+                const auto mix{[](double a, double b, double t) { return a + (b - a) * t; }};
+                return mix(mix(at(column, row), at(next_column, row), u - column),
+                           mix(at(column, next_row), at(next_column, next_row), u - column), v - row) /
+                       255.0;
+            });
+}
+
 void Selection::add_ellipse(double left, double top, double right, double bottom, SelectionMode mode)
 {
     const auto center_x{(left + right) / 2.0};

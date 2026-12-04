@@ -274,7 +274,14 @@ void PaintApp::register_commands()
     add("edit.select_all", oui::translate("Commands", "Select &All"),
         [this]
         {
-            if(!edit_text(TextAction::select_all))
+            // With the focus in a tool's option it is the image's all the same, which the keys then go on to.
+            const auto in_option{current_view() != nullptr &&
+                                 dynamic_cast<oui::LineEdit*>(m_application.focused()) != nullptr};
+            if(in_option)
+            {
+                m_application.focus(*current_view());
+            }
+            if(in_option || !edit_text(TextAction::select_all))
             {
                 change_layers(oui::translate("History", "Select All"), [](Document& document) { document.selection().select_all(); });
             }
@@ -763,6 +770,14 @@ void PaintApp::build_window()
                 text.left = std::to_string(static_cast<int>(pointer->x)) + ", " +
                             std::to_string(static_cast<int>(pointer->y));
             }
+            // Where the selection's box starts and how big it is, as it is drawn too.
+            if(const auto area{selection_box()}; !area.empty())
+            {
+                text.left += (text.left.empty() ? "" : "   ") +
+                             oui::format_text(oui::translate("Status", "Selection: {0}, {1}   {2} x {3}"),
+                                              {std::to_string(area.x), std::to_string(area.y),
+                                               std::to_string(area.width), std::to_string(area.height)});
+            }
             const auto& document{view->document().document()};
             char zoom[32];
             std::snprintf(zoom, sizeof zoom, "%g%%", std::round(view->document().viewport().zoom() * 1000.0) / 10.0);
@@ -909,9 +924,10 @@ void PaintApp::add(std::unique_ptr<OpenDocument> document)
                 }
             }
             const auto moving{m_tool_panel->selected() == "move_pixels"};
+            const auto outlining{m_tool_panel->selected() == "move_selection"};
             const auto typing{m_typing && m_typing->document == current()};
             const auto shaping{m_shape_edit && m_shape_edit->document == current()};
-            if(!moving && !m_line_edit && !typing && !shaping)
+            if(!moving && !outlining && !m_line_edit && !typing && !shaping)
             {
                 return;
             }
@@ -1037,7 +1053,10 @@ void PaintApp::add(std::unique_ptr<OpenDocument> document)
                 }
             }
             // Squares of nine pixels, white with a black edge, where the handles are.
-            for(const auto& handle : moving ? floating_handles() : shaping ? shape_handles() : line_handles())
+            for(const auto& handle : moving      ? floating_handles()
+                                     : outlining ? selection_handles()
+                                     : shaping   ? shape_handles()
+                                                 : line_handles())
             {
                 const auto center_x{static_cast<int>(std::lround(handle.x))};
                 const auto center_y{static_cast<int>(std::lround(handle.y))};
@@ -1080,7 +1099,20 @@ void PaintApp::add(std::unique_ptr<OpenDocument> document)
             }
             if(tool == "move_selection")
             {
-                return oui::Pointer::arrow;
+                // Over a handle, the arrows it is pulled along.
+                const auto pulling{held && m_moving && m_moving->kind == Moving::Kind::outline_scale};
+                const auto handle{pulling ? std::optional{m_moving->handle}
+                                  : in_view ? selection_handle_at(*in_view)
+                                            : std::nullopt};
+                if(!handle)
+                {
+                    return oui::Pointer::arrow;
+                }
+                constexpr oui::Pointer shapes[8]{
+                    oui::Pointer::resize_down_right, oui::Pointer::resize_up_right, oui::Pointer::resize_down_right,
+                    oui::Pointer::resize_up_right,   oui::Pointer::resize_rows,     oui::Pointer::resize_columns,
+                    oui::Pointer::resize_rows,       oui::Pointer::resize_columns};
+                return shapes[*handle];
             }
             if(tool == "text")
             {
@@ -2557,6 +2589,60 @@ std::vector<Position> PaintApp::floating_handles()
     return handles;
 }
 
+PixelArea PaintApp::selection_box()
+{
+    auto* const open{current()};
+    if(open == nullptr || !open->document().selection().active())
+    {
+        m_selection_box.reset();
+        return {};
+    }
+    // Worked out again only when the selection changed: it looks at every pixel, and the window asks at every frame.
+    const auto& selection{open->document().selection()};
+    if(!m_selection_box || m_selection_box->first.tiles() != selection.mask()->tiles())
+    {
+        m_selection_box.emplace(*selection.mask(), selection.bounds());
+    }
+    return m_selection_box->second;
+}
+
+std::vector<Position> PaintApp::selection_handles()
+{
+    std::vector<Position> handles;
+    auto* const open{current()};
+    const auto area{selection_box()};
+    if(open == nullptr || area.empty())
+    {
+        return handles;
+    }
+    const auto left{static_cast<double>(area.x)};
+    const auto top{static_cast<double>(area.y)};
+    const auto right{left + area.width};
+    const auto bottom{top + area.height};
+    const auto middle_x{(left + right) / 2.0};
+    const auto middle_y{(top + bottom) / 2.0};
+    for(const auto& point : {Position{left, top}, Position{right, top}, Position{right, bottom}, Position{left, bottom},
+                             Position{middle_x, top}, Position{right, middle_y}, Position{middle_x, bottom},
+                             Position{left, middle_y}})
+    {
+        handles.push_back(open->viewport().view_at(point));
+    }
+    return handles;
+}
+
+std::optional<int> PaintApp::selection_handle_at(Position in_view)
+{
+    const auto handles{selection_handles()};
+    for(std::size_t index{}; index < handles.size(); ++ index)
+    {
+        if(std::abs(handles[index].x - in_view.x) <= 6.0 && std::abs(handles[index].y - in_view.y) <= 6.0)
+        {
+            return static_cast<int>(index);
+        }
+    }
+    return std::nullopt;
+}
+
 void PaintApp::move_selected(const ToolEvent& event, bool outline_only)
 {
     auto* const open{current()};
@@ -2568,7 +2654,15 @@ void PaintApp::move_selected(const ToolEvent& event, bool outline_only)
         if(outline_only)
         {
             settle();
-            m_moving = Moving{Moving::Kind::outline, event.at, {}, 0, selection.mask(), event.at, std::nullopt};
+            const auto handle{event.secondary ? std::nullopt : selection_handle_at(event.in_view)};
+            m_moving = Moving{handle ? Moving::Kind::outline_scale : Moving::Kind::outline,
+                              event.at,
+                              {},
+                              handle.value_or(0),
+                              selection.mask(),
+                              handle ? selection.bounds() : PixelArea{},
+                              event.at,
+                              std::nullopt};
             return;
         }
         const auto turning_round{pivot()};
@@ -2579,7 +2673,7 @@ void PaintApp::move_selected(const ToolEvent& event, bool outline_only)
             const auto shown{open->viewport().view_at(*turning_round)};
             if(std::hypot(shown.x - event.in_view.x, shown.y - event.in_view.y) <= 8.0)
             {
-                m_moving = Moving{Moving::Kind::pivot, event.at, {}, 0, {}, *turning_round, set_pivot};
+                m_moving = Moving{Moving::Kind::pivot, event.at, {}, 0, {}, {}, *turning_round, set_pivot};
                 return;
             }
         }
@@ -2607,7 +2701,7 @@ void PaintApp::move_selected(const ToolEvent& event, bool outline_only)
             }
         }
         ensure_floating();
-        m_moving = Moving{kind, event.at, m_floating->transform, handle, {}, turning_round.value_or(event.at), set_pivot};
+        m_moving = Moving{kind, event.at, m_floating->transform, handle, {}, {}, turning_round.value_or(event.at), set_pivot};
         return;
     }
     if(!m_moving)
@@ -2625,7 +2719,32 @@ void PaintApp::move_selected(const ToolEvent& event, bool outline_only)
         }
         return;
     }
-    if(m_moving->kind == Moving::Kind::outline)
+    if(m_moving->kind == Moving::Kind::outline_scale)
+    {
+        // The sides its handle is on go with the pointer, and those across stay.
+        const auto& box{m_moving->box};
+        const auto handle{m_moving->handle};
+        const auto on_left{handle == 0 || handle == 3 || handle == 7};
+        const auto on_right{handle == 1 || handle == 2 || handle == 5};
+        const auto on_top{handle == 0 || handle == 1 || handle == 4};
+        const auto on_bottom{handle == 2 || handle == 3 || handle == 6};
+        const auto dx{event.at.x - m_moving->from.x};
+        auto dy{event.at.y - m_moving->from.y};
+        if(event.shift && handle < 4)
+        {
+            // Its proportions kept, by how wide it is pulled.
+            dy = dx * box.height / box.width * (on_left == on_top ? 1.0 : -1.0);
+        }
+        const Position corner{box.x + (on_left ? dx : 0.0), box.y + (on_top ? dy : 0.0)};
+        const Position opposite{box.x + box.width + (on_right ? dx : 0.0), box.y + box.height + (on_bottom ? dy : 0.0)};
+        const auto before{LayersState::of(document)};
+        Selection was{selection.width(), selection.height()};
+        was.set_mask(m_moving->selection);
+        selection.stretch(was, box, corner, opposite);
+        open->refresh(changed_tiles(before, LayersState::of(document)));
+        update_ants();
+    }
+    else if(m_moving->kind == Moving::Kind::outline)
     {
         const auto before{LayersState::of(document)};
         selection.set_mask(m_moving->selection);
@@ -2722,6 +2841,7 @@ void PaintApp::move_selected(const ToolEvent& event, bool outline_only)
             break;
         }
         case Moving::Kind::outline:
+        case Moving::Kind::outline_scale:
         case Moving::Kind::pivot:
             break;
         }
@@ -2729,9 +2849,12 @@ void PaintApp::move_selected(const ToolEvent& event, bool outline_only)
     }
     if(event.phase == ToolEvent::Phase::release)
     {
-        const auto outline{m_moving->kind == Moving::Kind::outline};
+        const auto resized{m_moving->kind == Moving::Kind::outline_scale};
+        const auto outline{resized || m_moving->kind == Moving::Kind::outline};
         m_moving.reset();
-        open->history().finish_step(outline ? oui::translate("History", "Move Selection") : oui::translate("History", "Move Selected Pixels"), document);
+        open->history().finish_step(resized   ? oui::translate("History", "Resize Selection")
+                                    : outline ? oui::translate("History", "Move Selection")
+                                              : oui::translate("History", "Move Selected Pixels"), document);
         if(!outline)
         {
             open->set_modified(true);
